@@ -1,5 +1,55 @@
 # Azure Enterprise Secure Cloud Platform
 
+**Secure Azure Landing Zone | Hub-Spoke Networking | Terraform | DevSecOps | Hybrid Connectivity**
+
+[![Enterprise Security CI](https://github.com/ajaykumardevops274-eng/Terraform-Azure-Lab/actions/workflows/enterprise-security.yml/badge.svg)](https://github.com/ajaykumardevops274-eng/Terraform-Azure-Lab/actions/workflows/enterprise-security.yml)
+![Terraform](https://img.shields.io/badge/Terraform-IaC-623CE4)
+![Azure](https://img.shields.io/badge/Microsoft-Azure-0078D4)
+![Status](https://img.shields.io/badge/Status-Foundation%20%2B%20Blueprint-orange)
+
+> **Portfolio reference architecture, not a production deployment.** Foundation code exists; cloud deployment and integration tests are not yet verified.
+
+## Explore the project
+
+| Area | Start here |
+|---|---|
+| Architecture and component interactions | [Architecture guide](docs/ARCHITECTURE.md) |
+| Request, network, hybrid and telemetry paths | [Traffic flows](architecture/traffic-flows.md) |
+| What is implemented vs planned | [Delivery status](docs/PROJECT-STATUS.md) |
+| Implementation milestones | [Engineering roadmap](docs/ROADMAP.md) |
+| Deployment and verification | [Deployment runbook](runbooks/deploy.md) |
+| Security testing and tools | [DevSecOps playbook](security/scanning-playbook.md) |
+| Interview-ready project explanation | [Interview walkthrough](docs/INTERVIEW-WALKTHROUGH.md) |
+| Operations and disaster recovery | [Operations](docs/OPERATIONS.md) |
+| Architecture decisions | [Decision records](docs/DECISIONS.md) |
+
+## Platform blueprint
+
+```mermaid
+flowchart TB
+  Users[Internet users] --> DNS[Azure DNS]
+  DNS --> AFD[Front Door Premium + WAF]
+  AFD --> Origin[Compatible application origin]
+  Origin --> Apps[App workload]
+  Apps --> DB[(Private PostgreSQL)]
+  Apps --> KV[Key Vault private endpoint]
+  Corp[On-premises] --> Hybrid[VPN / ExpressRoute]
+  Hybrid --> Hub[Hub: Firewall / Bastion / Routing]
+  Hub --- SpokeA[Application spoke]
+  Hub --- SpokeD[Data spoke]
+  SpokeA --- Apps
+  SpokeD --- DB
+  Apps -. Telemetry .-> LAW[Azure Monitor / Log Analytics]
+  LAW --> SOC[Microsoft Sentinel]
+  SOC --> LA[Logic App playbooks]
+```
+
+*Logical target architecture; not all nodes are deployed or necessarily inline in one packet path.*
+
+---
+
+## Technical implementation overview
+
 **Enterprise architecture reference + Terraform foundation + DevSecOps pipeline** for an Azure hub-and-spoke application platform.
 
 > **Implementation status:** This repository includes an executable **foundation** for hub/spoke networking, NSGs, route tables, Log Analytics, diagnostic settings, Key Vault and private DNS, plus a CI security pipeline. Other services are documented as **design blueprints / implementation backlog**, not falsely represented as deployed or production-ready.
