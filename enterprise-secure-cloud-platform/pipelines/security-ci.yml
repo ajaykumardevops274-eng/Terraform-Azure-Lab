@@ -1,0 +1,41 @@
+name: Terraform Security CI
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.9.8'
+      - name: Terraform fmt and validate
+        working-directory: terraform/foundation
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false
+          terraform validate
+      - name: Install Checkov
+        run: python -m pip install --user checkov
+      - name: Checkov IaC scan
+        run: ~/.local/bin/checkov -d terraform/foundation --framework terraform
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: TruffleHog
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          extra_args: --results=verified,unknown
+      - name: KICS scan
+        uses: checkmarx/kics-github-action@v2.1.6
+        with:
+          path: terraform/foundation
+          output_path: kics-results
+          fail_on: high,medium
+# SonarQube requires a configured server/token; OWASP ZAP needs an authorized live test endpoint.
+# Pin third-party actions to reviewed commit SHAs before production use.
