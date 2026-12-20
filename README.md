@@ -1,3 +1,15 @@
+## Featured Enterprise Project
+
+### [Azure Enterprise Secure Cloud Platform](enterprise-secure-cloud-platform/README.md)
+
+An Azure hub-and-spoke landing zone portfolio project with Terraform foundations, Key Vault private connectivity, Log Analytics, DevSecOps CI, architecture diagrams, network traffic flows, hybrid connectivity blueprints, operations runbooks and an implementation roadmap.
+
+**Current stage:** Infrastructure foundation in source; advanced components documented as planned, not deployed.
+
+[Explore architecture](enterprise-secure-cloud-platform/docs/ARCHITECTURE.md) · [Implementation status](enterprise-secure-cloud-platform/docs/PROJECT-STATUS.md) · [Interview walkthrough](enterprise-secure-cloud-platform/docs/INTERVIEW-WALKTHROUGH.md)
+
+---
+
 # Enterprise Azure Infrastructure Automation
 
 Production-oriented **Azure Terraform + Azure DevOps** portfolio lab demonstrating reusable infrastructure modules, isolated Dev/QA/Prod state, validation and approval-gated deployments.
