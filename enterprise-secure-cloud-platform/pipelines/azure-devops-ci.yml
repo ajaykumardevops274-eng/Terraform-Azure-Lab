@@ -1,0 +1,18 @@
+# Example Azure DevOps CI pipeline for repo scanning.
+# Import this YAML as a pipeline. Requires approved tools and credentials.
+trigger: none
+pr: none
+pool:
+  vmImage: ubuntu-latest
+steps:
+- checkout: self
+- bash: |
+    set -euo pipefail
+    cd enterprise-secure-cloud-platform/terraform/foundation
+    terraform fmt -check -recursive
+    terraform init -backend=false
+    terraform validate
+  displayName: Terraform format and validate
+# Add separate jobs for Gitleaks, TruffleHog, Checkov, KICS, SonarQube,
+# and authorized OWASP ZAP DAST, with organization-approved tool versions.
+# Terraform plan/apply must use Azure RM OIDC service connection and approval gates.
