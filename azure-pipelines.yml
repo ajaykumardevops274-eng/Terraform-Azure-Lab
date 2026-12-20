@@ -1,0 +1,104 @@
+# Configure an Azure RM service connection using workload identity federation.
+# Configure a 'production' Environment with approval checks in Azure DevOps.
+trigger: none
+pr: none
+
+parameters:
+- name: environment
+  displayName: Target environment
+  type: string
+  default: dev
+  values:
+  - dev
+  - qa
+  - prod
+
+variables:
+  azureServiceConnection: 'sc-terraform-azure'
+  backendResourceGroup: 'YOUR_STATE_RG'
+  backendStorageAccount: 'YOUR_STATE_STORAGE'
+  backendContainer: 'tfstate'
+  tfVersion: '1.9.8'
+
+stages:
+- stage: ValidateAndPlan
+  displayName: Validate and plan
+  jobs:
+  - job: Plan
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+    - checkout: self
+    - task: TerraformInstaller@1
+      inputs:
+        terraformVersion: '$(tfVersion)'
+    - task: AzureCLI@2
+      displayName: Terraform init, validate, plan
+      inputs:
+        azureSubscription: '$(azureServiceConnection)'
+        scriptType: bash
+        scriptLocation: inlineScript
+        addSpnToEnvironment: true
+        workingDirectory: '$(Build.SourcesDirectory)/infra'
+        inlineScript: |
+          set -euo pipefail
+          export ARM_USE_OIDC=true
+          export ARM_CLIENT_ID="$servicePrincipalId"
+          export ARM_TENANT_ID="$tenantId"
+          export ARM_OIDC_TOKEN="$idToken"
+          export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
+          export TF_VAR_subscription_id="$ARM_SUBSCRIPTION_ID"
+          terraform init -input=false \
+            -backend-config="resource_group_name=$(backendResourceGroup)" \
+            -backend-config="storage_account_name=$(backendStorageAccount)" \
+            -backend-config="container_name=$(backendContainer)" \
+            -backend-config="key=${{ parameters.environment }}.tfstate" \
+            -backend-config="use_azuread_auth=true"
+          terraform fmt -check -recursive
+          terraform validate
+          terraform plan -input=false -var-file="../environments/${{ parameters.environment }}.tfvars" -out="$(Build.ArtifactStagingDirectory)/tfplan"
+    - publish: '$(Build.ArtifactStagingDirectory)/tfplan'
+      artifact: terraform-plan
+
+- stage: Apply
+  displayName: Apply approved plan
+  dependsOn: ValidateAndPlan
+  condition: succeeded()
+  jobs:
+  - deployment: Deploy
+    environment: 'production'
+    pool:
+      vmImage: ubuntu-latest
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - checkout: self
+          - download: current
+            artifact: terraform-plan
+          - task: TerraformInstaller@1
+            inputs:
+              terraformVersion: '$(tfVersion)'
+          - task: AzureCLI@2
+            displayName: Apply saved plan
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              scriptType: bash
+              scriptLocation: inlineScript
+              addSpnToEnvironment: true
+              workingDirectory: '$(Build.SourcesDirectory)/infra'
+              inlineScript: |
+                set -euo pipefail
+                export ARM_USE_OIDC=true
+                export ARM_CLIENT_ID="$servicePrincipalId"
+                export ARM_TENANT_ID="$tenantId"
+                export ARM_OIDC_TOKEN="$idToken"
+                export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
+                export TF_VAR_subscription_id="$ARM_SUBSCRIPTION_ID"
+                terraform init -input=false \
+                  -backend-config="resource_group_name=$(backendResourceGroup)" \
+                  -backend-config="storage_account_name=$(backendStorageAccount)" \
+                  -backend-config="container_name=$(backendContainer)" \
+                  -backend-config="key=${{ parameters.environment }}.tfstate" \
+                  -backend-config="use_azuread_auth=true"
+                terraform apply -input=false "$(Pipeline.Workspace)/terraform-plan/tfplan"
